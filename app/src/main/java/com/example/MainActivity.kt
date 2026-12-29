@@ -189,31 +189,37 @@ fun SkyWingApp(vm: SkyWingViewModel = viewModel()) {
                 contentWindowInsets = WindowInsets.safeDrawing,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = DeepOcean,
-                        windowInsets = WindowInsets.navigationBars
-                    ) {
-                        AppTab.entries.forEach { tab ->
-                            val selected = tab == activeTab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { activeTab = tab },
-                                icon = {
-                                    Icon(
-                                        if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes)
-                                    )
-                                },
-                                label = { Text(stringResource(tab.labelRes)) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = SonarCyan,
-                                    selectedTextColor = SonarCyan,
-                                    indicatorColor = RadarSurfaceHigh,
-                                    unselectedIconColor = MutedSteel,
-                                    unselectedTextColor = MutedSteel
-                                ),
-                                modifier = Modifier.testTag(tab.tag)
-                            )
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.material3.HorizontalDivider(
+                            thickness = 1.dp,
+                            color = com.example.ui.theme.HorizonOutline.copy(alpha = 0.6f)
+                        )
+                        NavigationBar(
+                            containerColor = DeepOcean,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            AppTab.entries.forEach { tab ->
+                                val selected = tab == activeTab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { activeTab = tab },
+                                    icon = {
+                                        Icon(
+                                            if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = stringResource(tab.labelRes)
+                                        )
+                                    },
+                                    label = { Text(stringResource(tab.labelRes)) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = SonarCyan,
+                                        selectedTextColor = SonarCyan,
+                                        indicatorColor = RadarSurfaceHigh,
+                                        unselectedIconColor = MutedSteel,
+                                        unselectedTextColor = MutedSteel
+                                    ),
+                                    modifier = Modifier.testTag(tab.tag)
+                                )
+                            }
                         }
                     }
                 }

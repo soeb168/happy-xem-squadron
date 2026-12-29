@@ -25,8 +25,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -50,6 +49,7 @@ import com.example.game.HeroPlaneSpec
 import com.example.ui.SkyWingUiState
 import com.example.ui.theme.AbyssNavy
 import com.example.ui.theme.CarrierSlate
+import com.example.ui.theme.DeepOcean
 import com.example.ui.theme.HorizonOutline
 import com.example.ui.theme.HullWhite
 import com.example.ui.theme.JetBrainsMonoFamily
@@ -69,7 +69,7 @@ fun ArmadaScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AbyssNavy)
+            .background(Brush.verticalGradient(listOf(AbyssNavy, DeepOcean, AbyssNavy)))
     ) {
         LazyColumn(
             modifier = Modifier
@@ -80,14 +80,14 @@ fun ArmadaScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "XEM ARMADA",
                         style = MaterialTheme.typography.headlineLarge,
                         color = HullWhite
                     )
                     Text(
-                        text = "Select your XEM hero jet & study enemy crypto squadrons",
+                        text = "Equip next-gen XEM stealth jets & inspect rival fleets",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MutedSteel
                     )
@@ -96,7 +96,7 @@ fun ArmadaScreen(
 
             item {
                 Text(
-                    text = "HERO XEM SQUADRON",
+                    text = "HERO INTERCEPTORS",
                     style = MaterialTheme.typography.labelLarge,
                     color = XemGoldBright
                 )
@@ -105,7 +105,7 @@ fun ArmadaScreen(
             items(HERO_PLANES, key = { it.id }) { spec ->
                 val unlocked = uiState.bestScore >= spec.unlockBestScore
                 val active = uiState.selectedPlane.id == spec.id
-                HeroPlaneCard(
+                ModernHeroJetCard(
                     spec = spec,
                     bestScore = uiState.bestScore,
                     unlocked = unlocked,
@@ -117,14 +117,14 @@ fun ArmadaScreen(
             item {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "RIVAL CRYPTO FLEET INTEL",
+                    text = "RIVAL FLEET DOSSIER",
                     style = MaterialTheme.typography.labelLarge,
                     color = SonarCyan
                 )
             }
 
             items(CRYPTO_FLEET_INTEL, key = { it.ticker }) { intel ->
-                EnemyIntelCard(intel)
+                ModernEnemyCard(intel)
             }
 
             item { Spacer(Modifier.height(12.dp)) }
@@ -133,214 +133,214 @@ fun ArmadaScreen(
 }
 
 @Composable
-private fun HeroPlaneCard(
+private fun ModernHeroJetCard(
     spec: HeroPlaneSpec,
     bestScore: Int,
     unlocked: Boolean,
     active: Boolean,
     onClick: () -> Unit
 ) {
-    val borderCol = when {
-        active -> XemGoldBright
-        unlocked -> HorizonOutline.copy(alpha = 0.65f)
-        else -> CarrierSlate
+    val accent = when (spec.id) {
+        "xem_02" -> XemGoldBright
+        "xem_03" -> SignalEmerald
+        else -> SonarCyan
+    }
+    val borderBrush = if (active) {
+        Brush.horizontalGradient(listOf(accent, XemGoldBright))
+    } else {
+        Brush.horizontalGradient(listOf(HorizonOutline.copy(alpha = 0.7f), HorizonOutline.copy(alpha = 0.3f)))
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = CarrierSlate),
-        shape = RoundedCornerShape(18.dp),
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(if (active) 1.8.dp else 1.dp, borderCol, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(listOf(CarrierSlate, Color(0xFF0E162B)))
+            )
+            .border(if (active) 1.6.dp else 1.dp, borderBrush, RoundedCornerShape(20.dp))
             .clickable { onClick() }
-            .testTag("plane_card_${spec.id}")
+            .padding(14.dp)
+            .testTag("plane_card_${spec.id}"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(AbyssNavy),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
-                        GameCanvasRenderer.drawHeroPreview(this, spec.id)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(78.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(AbyssNavy.copy(alpha = 0.9f))
+                    .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                    GameCanvasRenderer.drawHeroPreview(this, spec.id)
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${spec.code} ${spec.name}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = if (unlocked) HullWhite else MutedSteel
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    if (active) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                    } else if (!unlocked) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = MutedSteel, modifier = Modifier.size(16.dp))
                     }
                 }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "${spec.code} ${spec.name}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = if (unlocked) HullWhite else MutedSteel
-                        )
-                        if (active) {
-                            Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = XemGoldBright, modifier = Modifier.size(18.dp))
-                        } else if (!unlocked) {
-                            Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Filled.Lock, contentDescription = null, tint = MutedSteel, modifier = Modifier.size(16.dp))
-                        }
-                    }
+                Text(spec.role.uppercase(), style = MaterialTheme.typography.labelSmall, color = accent)
+                Text(
+                    text = "WPN Lv.${spec.startingWeaponLevel} • ${spec.startingLives} HULL • ${spec.startingBombs} EMP" +
+                        if (spec.startingShield) " • HEX SHIELD" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = JetBrainsMonoFamily,
+                    color = MutedSteel
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SegmentedStat("FIRE", spec.firepowerRating, XemGoldBright, Modifier.weight(1f))
+            SegmentedStat("ARMOR", spec.armorRating, SignalEmerald, Modifier.weight(1f))
+            SegmentedStat("SPEED", spec.agilityRating, SonarCyan, Modifier.weight(1f))
+        }
+
+        if (unlocked) {
+            Button(
+                onClick = onClick,
+                enabled = !active,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("select_plane_${spec.id}"),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = XemGold,
+                    contentColor = AbyssNavy,
+                    disabledContainerColor = accent.copy(alpha = 0.16f),
+                    disabledContentColor = accent
+                )
+            ) {
+                Text(
+                    text = if (active) stringResource(R.string.action_equipped).uppercase()
+                    else stringResource(R.string.action_select).uppercase(),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        } else {
+            val pct = (bestScore.toFloat() / spec.unlockBestScore.coerceAtLeast(1)).coerceIn(0f, 1f)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("UNLOCK TARGET", style = MaterialTheme.typography.labelSmall, color = MutedSteel)
                     Text(
-                        text = spec.role,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SonarCyan
-                    )
-                    Text(
-                        text = "WPN Lv.${spec.startingWeaponLevel} • ${spec.startingLives} Lives • ${spec.startingBombs} EMP" +
-                            if (spec.startingShield) " • Shield" else "",
+                        "$bestScore / ${spec.unlockBestScore}",
                         style = MaterialTheme.typography.labelSmall,
                         fontFamily = JetBrainsMonoFamily,
-                        color = MutedSteel
+                        color = XemGoldBright
                     )
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                RatingBar("FIRE", spec.firepowerRating, XemGoldBright, Modifier.weight(1f))
-                RatingBar("ARMOR", spec.armorRating, SignalEmerald, Modifier.weight(1f))
-                RatingBar("SPEED", spec.agilityRating, SonarCyan, Modifier.weight(1f))
-            }
-
-            if (unlocked) {
-                Button(
-                    onClick = onClick,
-                    enabled = !active,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("select_plane_${spec.id}"),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (active) SignalEmerald else XemGold,
-                        contentColor = AbyssNavy,
-                        disabledContainerColor = SignalEmerald.copy(alpha = 0.22f),
-                        disabledContentColor = SignalEmerald
-                    )
-                ) {
-                    Text(
-                        text = if (active) stringResource(R.string.action_equipped).uppercase()
-                        else stringResource(R.string.action_select).uppercase(),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            } else {
-                val pct = (bestScore.toFloat() / spec.unlockBestScore.coerceAtLeast(1)).coerceIn(0f, 1f)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Unlock at Best Score", style = MaterialTheme.typography.labelSmall, color = MutedSteel)
-                        Text(
-                            "$bestScore / ${spec.unlockBestScore}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = JetBrainsMonoFamily,
-                            color = XemGoldBright
-                        )
-                    }
-                    LinearProgressIndicator(
-                        progress = { pct },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50.dp)),
-                        color = XemGoldBright,
-                        trackColor = AbyssNavy
-                    )
-                }
+                LinearProgressIndicator(
+                    progress = { pct },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50.dp)),
+                    color = XemGoldBright,
+                    trackColor = AbyssNavy
+                )
             }
         }
     }
 }
 
 @Composable
-private fun RatingBar(label: String, value: Int, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+private fun SegmentedStat(label: String, rating: Int, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MutedSteel)
-        LinearProgressIndicator(
-            progress = { (value / 5f).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50.dp)),
-            color = color,
-            trackColor = AbyssNavy
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(5) { idx ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (idx < rating) color else AbyssNavy)
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun EnemyIntelCard(intel: CryptoEnemyIntel) {
+private fun ModernEnemyCard(intel: CryptoEnemyIntel) {
     val accent = when (intel.type) {
         EnemyType.BOSS -> XemGoldBright
         EnemyType.MINI_BOSS -> Color(0xFF818CF8)
-        EnemyType.GUNSHIP -> Color(0xFFA855F7)
+        EnemyType.GUNSHIP -> Color(0xFFC084FC)
         EnemyType.BOMBER -> SonarCyan
         EnemyType.SCOUT -> WarningCoral
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = CarrierSlate),
-        shape = RoundedCornerShape(16.dp),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(CarrierSlate.copy(alpha = 0.88f))
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .size(62.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(AbyssNavy.copy(alpha = 0.9f)),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AbyssNavy),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
-                    GameCanvasRenderer.drawEnemyPreview(this, intel.type)
-                }
+            Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                GameCanvasRenderer.drawEnemyPreview(this, intel.type)
             }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = intel.ticker,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = JetBrainsMonoFamily,
+                    color = accent
+                )
+                Surface(
+                    color = accent.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = intel.ticker,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = intel.scoreText,
+                        style = MaterialTheme.typography.labelSmall,
                         fontFamily = JetBrainsMonoFamily,
-                        color = accent
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
-                    Surface(
-                        color = accent.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = intel.scoreText,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = JetBrainsMonoFamily,
-                            color = accent,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
                 }
-                Text(
-                    text = "${intel.title} • ${intel.enemyClass}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HullWhite
-                )
-                Text(
-                    text = intel.pattern,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MutedSteel
-                )
             }
+            Text(
+                text = "${intel.title} • ${intel.enemyClass}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = HullWhite
+            )
+            Text(
+                text = intel.pattern,
+                style = MaterialTheme.typography.labelSmall,
+                color = MutedSteel
+            )
         }
     }
 }

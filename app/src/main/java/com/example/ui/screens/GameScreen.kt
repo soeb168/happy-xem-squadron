@@ -354,26 +354,37 @@ fun GameScreen(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 repeat(snapshot.player.maxLives) { idx ->
-                    Icon(
-                        imageVector = Icons.Filled.Favorite,
-                        contentDescription = null,
-                        tint = if (idx < snapshot.player.lives) WarningCoral else Color.White.copy(alpha = 0.18f),
-                        modifier = Modifier.size(16.dp)
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(
+                                if (idx < snapshot.player.lives) SonarCyan
+                                else Color.White.copy(alpha = 0.16f)
+                            )
                     )
                 }
                 if (snapshot.player.hasShield) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.Shield, contentDescription = null, tint = SonarCyan, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Filled.Shield, contentDescription = null, tint = SonarCyan, modifier = Modifier.size(15.dp))
                 }
                 Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "WPN ${snapshot.player.weaponLevel}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HullWhite.copy(alpha = 0.85f)
-                )
+                Surface(
+                    color = AbyssNavy.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "WPN LV.${snapshot.player.weaponLevel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = JetBrainsMonoFamily,
+                        color = XemGoldBright,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
             }
         }
 

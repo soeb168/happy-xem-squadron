@@ -43,7 +43,7 @@ val HERO_PLANES = listOf(
         id = "xem_01",
         code = "XEM-01",
         name = "Harvester",
-        role = "Twin-Boom Ace",
+        role = "Stealth Interceptor",
         startingLives = 3,
         startingWeaponLevel = 1,
         startingShield = false,
@@ -58,7 +58,7 @@ val HERO_PLANES = listOf(
         id = "xem_02",
         code = "XEM-02",
         name = "Mosaic",
-        role = "Spread Striker",
+        role = "Solar Pulse Striker",
         startingLives = 3,
         startingWeaponLevel = 2,
         startingShield = false,
@@ -73,7 +73,7 @@ val HERO_PLANES = listOf(
         id = "xem_03",
         code = "XEM-03",
         name = "Nemesis",
-        role = "Heavy Vanguard",
+        role = "Orbital Vanguard",
         startingLives = 4,
         startingWeaponLevel = 2,
         startingShield = true,
@@ -99,11 +99,11 @@ data class CryptoEnemyIntel(
 )
 
 val CRYPTO_FLEET_INTEL = listOf(
-    CryptoEnemyIntel("DOGE / SHIB / PEPE", "Meme Swarm", "Scout Wing", EnemyType.SCOUT, "Weaving dive-bomber formations", "100 pts"),
-    CryptoEnemyIntel("LTC / XRP / ADA", "Legacy Heavy", "Twin Bomber", EnemyType.BOMBER, "Horizontal sweep + dual spread fire", "220 pts"),
-    CryptoEnemyIntel("SOL / AVAX / DOT", "Speed Aces", "Delta Gunship", EnemyType.GUNSHIP, "Aimed triple burst + flanking weave", "350 pts"),
-    CryptoEnemyIntel("ETH-NODE", "Smart Fortress", "Sector 3 Mini-Boss", EnemyType.MINI_BOSS, "Rotating diamond ring bursts", "2,500 pts"),
-    CryptoEnemyIntel("BTC-TITAN", "Apex Citadel", "Sector 5 Flagship Boss", EnemyType.BOSS, "7-way plasma fans + Phase 2 rage", "5,000 pts")
+    CryptoEnemyIntel("DOGE / SHIB / PEPE", "Meme Swarm", "Razor Drone", EnemyType.SCOUT, "High-speed weaving dive formations", "100 pts"),
+    CryptoEnemyIntel("LTC / XRP / ADA", "Legacy Heavy", "Twin-Hull Bomber", EnemyType.BOMBER, "Horizontal sweep + dual plasma bolts", "220 pts"),
+    CryptoEnemyIntel("SOL / AVAX / DOT", "Hyper Aces", "Cyber Delta Jet", EnemyType.GUNSHIP, "Aimed triple burst + flank weave", "350 pts"),
+    CryptoEnemyIntel("ETH-NODE", "Holo Core", "Sector 3 Mini-Boss", EnemyType.MINI_BOSS, "Rotating 8-way diamond ring blasts", "2,500 pts"),
+    CryptoEnemyIntel("BTC-TITAN", "Orbital Apex", "Sector 5 Flagship Boss", EnemyType.BOSS, "7-way plasma fans + Phase 2 overdrive", "5,000 pts")
 )
 
 val SCOUT_TICKERS = listOf("DOGE", "SHIB", "PEPE", "BONK")
@@ -226,10 +226,10 @@ data class LevelDefinition(
 )
 
 val CAMPAIGN_LEVELS = listOf(
-    LevelDefinition(1, "Genesis Runway", "DOGE • SHIB • PEPE", targetKills = 14, hasMiniBoss = false, hasFinalBoss = false, spawnInterval = 0.90f),
-    LevelDefinition(2, "Altcoin Strait", "LTC • XRP • ADA • TRX", targetKills = 18, hasMiniBoss = false, hasFinalBoss = false, spawnInterval = 0.78f),
-    LevelDefinition(3, "DeFi Typhoon", "SOL • AVAX + ETH-NODE", targetKills = 16, hasMiniBoss = true, hasFinalBoss = false, spawnInterval = 0.72f),
-    LevelDefinition(4, "Layer-2 Armada", "DOT • NEAR • SOL • XRP", targetKills = 24, hasMiniBoss = false, hasFinalBoss = false, spawnInterval = 0.62f),
+    LevelDefinition(1, "Neon Horizon", "DOGE • SHIB • PEPE", targetKills = 14, hasMiniBoss = false, hasFinalBoss = false, spawnInterval = 0.90f),
+    LevelDefinition(2, "Altcoin Grid", "LTC • XRP • ADA • TRX", targetKills = 18, hasMiniBoss = false, hasFinalBoss = false, spawnInterval = 0.78f),
+    LevelDefinition(3, "DeFi Rift", "SOL • AVAX + ETH-NODE", targetKills = 16, hasMiniBoss = true, hasFinalBoss = false, spawnInterval = 0.72f),
+    LevelDefinition(4, "Layer-2 Orbit", "DOT • NEAR • SOL • XRP", targetKills = 24, hasMiniBoss = false, hasFinalBoss = false, spawnInterval = 0.62f),
     LevelDefinition(5, "Satoshi Citadel", "ELITE + BTC-TITAN BOSS", targetKills = 10, hasMiniBoss = false, hasFinalBoss = true, spawnInterval = 0.76f)
 )
 

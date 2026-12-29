@@ -7,12 +7,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val SkyWingDarkScheme = darkColorScheme(
+private val ModernXemScheme = darkColorScheme(
     primary = SonarCyan,
     onPrimary = AbyssNavy,
     primaryContainer = RadarSurfaceHigh,
     onPrimaryContainer = SkyMist,
-    secondary = XemGold,
+    secondary = XemGoldBright,
     onSecondary = AbyssNavy,
     secondaryContainer = XemGoldContainer,
     onSecondaryContainer = XemOnGoldContainer,
@@ -21,7 +21,7 @@ private val SkyWingDarkScheme = darkColorScheme(
     tertiaryContainer = SignalEmeraldContainer,
     onTertiaryContainer = SignalEmerald,
     error = WarningCoral,
-    onError = HullWhite,
+    onError = AbyssNavy,
     errorContainer = WarningCoralContainer,
     onErrorContainer = WarningCoral,
     background = AbyssNavy,
@@ -34,11 +34,11 @@ private val SkyWingDarkScheme = darkColorScheme(
     outlineVariant = CarrierSlate
 )
 
-private val SkyWingShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+private val ModernShapes = Shapes(
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable
@@ -46,9 +46,9 @@ fun MyApplicationTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = SkyWingDarkScheme,
+        colorScheme = ModernXemScheme,
         typography = Typography,
-        shapes = SkyWingShapes,
+        shapes = ModernShapes,
         content = content
     )
 }

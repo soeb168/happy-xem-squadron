@@ -24,17 +24,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.AirplanemodeActive
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,13 +58,13 @@ import com.example.game.GameCanvasRenderer
 import com.example.ui.SkyWingUiState
 import com.example.ui.theme.AbyssNavy
 import com.example.ui.theme.CarrierSlate
+import com.example.ui.theme.DeepOcean
 import com.example.ui.theme.HorizonOutline
 import com.example.ui.theme.HullWhite
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.MutedSteel
 import com.example.ui.theme.SignalEmerald
 import com.example.ui.theme.SonarCyan
-import com.example.ui.theme.WarningCoral
 import com.example.ui.theme.XemGold
 import com.example.ui.theme.XemGoldBright
 
@@ -87,7 +83,11 @@ fun HangarScreen(
         modifier = modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(listOf(AbyssNavy, Color(0xFF0A1C33), AbyssNavy))
+                Brush.verticalGradient(
+                    0f to AbyssNavy,
+                    0.35f to DeepOcean,
+                    1f to AbyssNavy
+                )
             )
     ) {
         LazyColumn(
@@ -95,10 +95,10 @@ fun HangarScreen(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top Header
+            // Sleek Minimal Top Bar
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -109,16 +109,22 @@ fun HangarScreen(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(XemGold.copy(alpha = 0.16f))
-                                .border(1.dp, XemGold.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    Brush.linearGradient(listOf(SonarCyan.copy(alpha = 0.25f), XemGold.copy(alpha = 0.22f)))
+                                )
+                                .border(
+                                    1.dp,
+                                    Brush.linearGradient(listOf(SonarCyan, XemGoldBright)),
+                                    RoundedCornerShape(12.dp)
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.FlightTakeoff,
+                                imageVector = Icons.Filled.RocketLaunch,
                                 contentDescription = null,
-                                tint = XemGoldBright,
-                                modifier = Modifier.size(22.dp)
+                                tint = HullWhite,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -129,14 +135,20 @@ fun HangarScreen(
                                 color = HullWhite
                             )
                             Text(
-                                text = "CRYPTO SKY COMBAT 1942",
+                                text = "ORBITAL STRIKE",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = XemGoldBright
+                                color = SonarCyan
                             )
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(CarrierSlate.copy(alpha = 0.8f))
+                            .border(1.dp, HorizonOutline.copy(alpha = 0.7f), RoundedCornerShape(50.dp))
+                    ) {
                         IconButton(
                             onClick = onToggleSound,
                             modifier = Modifier.testTag("toggle_sound_button")
@@ -148,7 +160,8 @@ fun HangarScreen(
                                     Icons.AutoMirrored.Filled.VolumeOff
                                 },
                                 contentDescription = stringResource(R.string.cd_sound_toggle),
-                                tint = if (uiState.settings.soundEnabled) SonarCyan else MutedSteel
+                                tint = if (uiState.settings.soundEnabled) SonarCyan else MutedSteel,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         IconButton(
@@ -158,28 +171,35 @@ fun HangarScreen(
                             Icon(
                                 imageVector = Icons.Filled.Vibration,
                                 contentDescription = stringResource(R.string.cd_haptics_toggle),
-                                tint = if (uiState.settings.hapticsEnabled) SonarCyan else MutedSteel
+                                tint = if (uiState.settings.hapticsEnabled) SonarCyan else MutedSteel,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
             }
 
-            // Hero Banner
+            // AAA Modern Key Art Hero Banner
             item {
                 val previewPainter = if (LocalInspectionMode.current) {
-                    painterResource(R.drawable.img_hangar_hero)
+                    painterResource(R.drawable.img_modern_hero)
                 } else null
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, HorizonOutline.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                        .aspectRatio(16f / 9.2f)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(SonarCyan.copy(alpha = 0.65f), HorizonOutline, XemGoldBright.copy(alpha = 0.5f))
+                            ),
+                            RoundedCornerShape(24.dp)
+                        )
                 ) {
                     AsyncImage(
-                        model = R.drawable.img_hangar_hero,
+                        model = R.drawable.img_modern_hero,
                         contentDescription = stringResource(R.string.cd_hero_banner),
                         placeholder = previewPainter,
                         error = previewPainter,
@@ -192,26 +212,39 @@ fun HangarScreen(
                             .background(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
-                                    0.42f to Color.Black.copy(alpha = 0.15f),
-                                    1f to AbyssNavy.copy(alpha = 0.94f)
+                                    0.45f to Color.Black.copy(alpha = 0.12f),
+                                    1f to AbyssNavy.copy(alpha = 0.96f)
                                 )
                             )
                     )
+
+                    // Floating cyber pill badge
                     Surface(
-                        color = AbyssNavy.copy(alpha = 0.85f),
+                        color = AbyssNavy.copy(alpha = 0.72f),
                         shape = RoundedCornerShape(50.dp),
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(12.dp)
-                            .border(1.dp, XemGold.copy(alpha = 0.7f), RoundedCornerShape(50.dp))
+                            .border(1.dp, SonarCyan.copy(alpha = 0.65f), RoundedCornerShape(50.dp))
                     ) {
-                        Text(
-                            text = "XEM vs DOGE • SOL • ETH • BTC",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = JetBrainsMonoFamily,
-                            color = XemGoldBright,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(SignalEmerald)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "XEM vs DOGE • SOL • ETH • BTC",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = JetBrainsMonoFamily,
+                                color = HullWhite
+                            )
+                        }
                     }
 
                     Column(
@@ -220,12 +253,12 @@ fun HangarScreen(
                             .padding(16.dp)
                     ) {
                         Text(
-                            text = "LEAD PILOT: ${activePlane.code} ${activePlane.name.uppercase()}",
+                            text = "${activePlane.code} • ${activePlane.role.uppercase()}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = SonarCyan
+                            color = XemGoldBright
                         )
                         Text(
-                            text = "Rule the Crypto Skies.",
+                            text = "Own the Stratosphere.",
                             style = MaterialTheme.typography.headlineLarge,
                             color = HullWhite
                         )
@@ -233,38 +266,53 @@ fun HangarScreen(
                 }
             }
 
-            // Primary Play CTA
+            // Luminous Gradient Launch CTA
             item {
-                Button(
-                    onClick = onPlayClick,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(58.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            Brush.horizontalGradient(listOf(XemGold, XemGoldBright, Color(0xFFFDE047)))
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                        .clickable { onPlayClick() }
                         .testTag("play_mission_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = XemGold,
-                        contentColor = AbyssNavy
-                    )
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.action_play_mission).uppercase(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            tint = AbyssNavy,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.action_play_mission).uppercase(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = AbyssNavy
+                        )
+                    }
                 }
             }
 
-            // Active XEM Plane Card (Tap to switch in Armada)
+            // Spotlight Active Jet Card
             item {
-                Surface(
-                    color = CarrierSlate,
-                    shape = RoundedCornerShape(16.dp),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, SonarCyan.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            Brush.horizontalGradient(listOf(CarrierSlate, Color(0xFF13223F), CarrierSlate))
+                        )
+                        .border(
+                            1.dp,
+                            Brush.horizontalGradient(listOf(SonarCyan.copy(alpha = 0.55f), HorizonOutline)),
+                            RoundedCornerShape(20.dp)
+                        )
                         .clickable { onOpenArmada() }
                         .testTag("active_plane_card")
                 ) {
@@ -276,184 +324,171 @@ fun HangarScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(62.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(AbyssNavy),
+                                .size(66.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(AbyssNavy.copy(alpha = 0.85f))
+                                .border(1.dp, HorizonOutline.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                            Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
                                 GameCanvasRenderer.drawHeroPreview(this, activePlane.id)
                             }
                         }
                         Spacer(Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = "${activePlane.code} ${activePlane.name}",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = HullWhite
                             )
                             Text(
-                                text = "${activePlane.role} • WPN Lv.${activePlane.startingWeaponLevel} • ${activePlane.startingLives} Lives • ${activePlane.startingBombs} EMP",
+                                text = "WPN Lv.${activePlane.startingWeaponLevel}  •  ${activePlane.startingLives} HULL  •  ${activePlane.startingBombs} EMP",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MutedSteel,
+                                fontFamily = JetBrainsMonoFamily,
+                                color = SonarCyan,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Surface(
-                            color = SonarCyan.copy(alpha = 0.16f),
-                            shape = RoundedCornerShape(8.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(SonarCyan.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "CHANGE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = SonarCyan,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            Icon(
+                                imageVector = Icons.Filled.ChevronRight,
+                                contentDescription = stringResource(R.string.action_open_armada),
+                                tint = SonarCyan
                             )
                         }
                     }
                 }
             }
 
-            // 3 Telemetry Stats
+            // Glass Stat Pills Row
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    HangarStatCard("BEST SCORE", uiState.bestScore.toString(), Icons.Filled.EmojiEvents, XemGoldBright, Modifier.weight(1f))
-                    HangarStatCard("XEM STARS", uiState.totalMedals.toString(), Icons.Filled.Star, SonarCyan, Modifier.weight(1f))
-                    HangarStatCard("KILLS", uiState.totalEnemiesDestroyed.toString(), Icons.Filled.MilitaryTech, SignalEmerald, Modifier.weight(1f))
+                    ModernStatPill("HIGH SCORE", uiState.bestScore.toString(), Icons.Filled.EmojiEvents, XemGoldBright, Modifier.weight(1f))
+                    ModernStatPill("XEM STARS", uiState.totalMedals.toString(), Icons.Filled.Star, SonarCyan, Modifier.weight(1f))
+                    ModernStatPill("ELIMINATED", uiState.totalEnemiesDestroyed.toString(), Icons.Filled.MilitaryTech, SignalEmerald, Modifier.weight(1f))
                 }
             }
 
-            // 5 Crypto Combat Sectors
+            // Orbital Sector Roadmap
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "AIRSPACE SECTORS",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MutedSteel
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "ORBITAL SECTORS",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MutedSteel
+                        )
+                        Text(
+                            text = "${uiState.clearedCount} CLEARED",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = JetBrainsMonoFamily,
+                            color = SignalEmerald
+                        )
+                    }
+
                     CAMPAIGN_LEVELS.forEach { lvl ->
-                        val isBossSector = lvl.hasFinalBoss || lvl.hasMiniBoss
-                        val reached = uiState.bestLevel >= lvl.number
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = CarrierSlate),
-                            shape = RoundedCornerShape(14.dp),
+                        val accent = when {
+                            lvl.hasFinalBoss -> XemGoldBright
+                            lvl.hasMiniBoss -> Color(0xFF818CF8)
+                            uiState.bestLevel >= lvl.number -> SignalEmerald
+                            else -> SonarCyan
+                        }
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(
-                                    1.dp,
-                                    when {
-                                        lvl.hasFinalBoss -> XemGold.copy(alpha = 0.6f)
-                                        lvl.hasMiniBoss -> Color(0xFF818CF8).copy(alpha = 0.55f)
-                                        else -> HorizonOutline.copy(alpha = 0.4f)
-                                    },
-                                    RoundedCornerShape(14.dp)
-                                )
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(CarrierSlate.copy(alpha = 0.85f))
+                                .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .width(4.dp)
+                                    .height(30.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(accent)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = lvl.codename,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = HullWhite
+                                )
+                                Text(
+                                    text = lvl.fleetPreview,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    color = MutedSteel
+                                )
+                            }
+                            Surface(
+                                color = accent.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(8.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            when {
-                                                lvl.hasFinalBoss -> XemGold.copy(alpha = 0.22f)
-                                                lvl.hasMiniBoss -> Color(0xFF818CF8).copy(alpha = 0.22f)
-                                                reached -> SignalEmerald.copy(alpha = 0.2f)
-                                                else -> SonarCyan.copy(alpha = 0.14f)
-                                            }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (isBossSector) {
-                                        Icon(
-                                            imageVector = Icons.Filled.AirplanemodeActive,
-                                            contentDescription = null,
-                                            tint = if (lvl.hasFinalBoss) XemGoldBright else Color(0xFF818CF8),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    } else {
-                                        Text(
-                                            text = lvl.number.toString(),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = if (reached) SignalEmerald else SonarCyan
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = lvl.codename,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = HullWhite
-                                    )
-                                    Text(
-                                        text = lvl.fleetPreview,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontFamily = JetBrainsMonoFamily,
-                                        color = MutedSteel
-                                    )
-                                }
-                                Surface(
-                                    color = when {
-                                        lvl.hasFinalBoss -> XemGold.copy(alpha = 0.2f)
-                                        lvl.hasMiniBoss -> Color(0xFF818CF8).copy(alpha = 0.2f)
-                                        else -> SonarCyan.copy(alpha = 0.14f)
+                                Text(
+                                    text = when {
+                                        lvl.hasFinalBoss -> "BOSS"
+                                        lvl.hasMiniBoss -> "MID"
+                                        else -> "0${lvl.number}"
                                     },
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = when {
-                                            lvl.hasFinalBoss -> "BOSS"
-                                            lvl.hasMiniBoss -> "MID"
-                                            else -> "LVL ${lvl.number}"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = when {
-                                            lvl.hasFinalBoss -> XemGoldBright
-                                            lvl.hasMiniBoss -> Color(0xFF818CF8)
-                                            else -> SonarCyan
-                                        },
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    color = accent,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
                             }
                         }
                     }
                 }
             }
 
-            item { Spacer(Modifier.height(12.dp)) }
+            item { Spacer(Modifier.height(10.dp)) }
         }
     }
 }
 
 @Composable
-private fun HangarStatCard(
+private fun ModernStatPill(
     title: String,
     value: String,
     icon: ImageVector,
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = CarrierSlate),
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier.border(1.dp, HorizonOutline.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(CarrierSlate.copy(alpha = 0.9f))
+            .border(1.dp, HorizonOutline.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.45f)
+                .height(2.5.dp)
+                .clip(RoundedCornerShape(50.dp))
+                .background(accent)
+        )
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
@@ -462,12 +497,12 @@ private fun HangarStatCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MutedSteel,
-                maxLines = 1
-            )
         }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MutedSteel,
+            maxLines = 1
+        )
     }
 }

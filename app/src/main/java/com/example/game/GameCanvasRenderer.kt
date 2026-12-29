@@ -16,28 +16,34 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+/**
+ * Modern cyber-orbital arcade renderer: obsidian stratosphere grid, glowing radar rings,
+ * sleek swept-wing stealth XEM interceptors, holographic crypto fleet silhouettes, and plasma VFX.
+ */
 object GameCanvasRenderer {
-    private val OceanTop = Color(0xFF06162A)
-    private val OceanMid = Color(0xFF0A2A4A)
-    private val OceanStorm = Color(0xFF0F1938)
-    private val WaveLine = Color(0x1E5CC8FF)
-    private val IslandSand = Color(0xFF284852)
-    private val IslandGreen = Color(0xFF193C38)
-    private val IslandFoam = Color(0x3893C5FD)
+    private val SpaceTop = Color(0xFF040712)
+    private val SpaceMid = Color(0xFF0A142B)
+    private val RiftMid = Color(0xFF130F33)
+    private val CitadelMid = Color(0xFF1B120B)
 
-    private val CyanBright = Color(0xFF38BDF8)
-    private val CyanDeep = Color(0xFF0284C7)
+    private val GridLine = Color(0x2022D3EE)
+    private val GridLineGold = Color(0x1EFBBF24)
+    private val RadarRing = Color(0x1A38BDF8)
+
+    private val CyanBright = Color(0xFF22D3EE)
+    private val CyanGlow = Color(0x4422D3EE)
     private val GoldBright = Color(0xFFFBBF24)
     private val GoldDeep = Color(0xFFD97706)
-    private val CoralBright = Color(0xFFF43F5E)
-    private val CoralDark = Color(0xFF881337)
-    private val Emerald = Color(0xFF10B981)
-    private val VioletBright = Color(0xFFA855F7)
+    private val GoldGlow = Color(0x44FBBF24)
+    private val CoralBright = Color(0xFFFB7185)
+    private val CoralGlow = Color(0x44FB7185)
+    private val Emerald = Color(0xFF34D399)
+    private val VioletBright = Color(0xFFC084FC)
     private val IndigoBright = Color(0xFF818CF8)
-    private val IndigoDeep = Color(0xFF312E81)
-    private val HullSilver = Color(0xFFE2ECF5)
-    private val HullSlate = Color(0xFF64748B)
-    private val SmokeGray = Color(0xFF94A3B8)
+    private val IndigoDeep = Color(0xFF1E1B4B)
+    private val StealthSlate = Color(0xFF1E293B)
+    private val StealthSilver = Color(0xFFE2E8F0)
+    private val SmokeGray = Color(0xFF64748B)
 
     fun drawWorld(scope: DrawScope, snap: GameSnapshot) = with(scope) {
         val w = size.width
@@ -47,28 +53,58 @@ object GameCanvasRenderer {
         val shakeY = if (snap.screenShake > 0f) (Random.nextFloat() - 0.5f) * snap.screenShake * h * 2f else 0f
 
         translate(left = shakeX, top = shakeY) {
-            drawOceanBackground(w, h, snap)
-            drawIslands(w, h, snap.islands)
-            drawClouds(w, h, snap.clouds, alphaScale = 0.65f)
+            drawStratosphereBackground(w, h, snap)
+            drawOrbitalNodes(w, h, snap.islands, snap.elapsedTime)
+            drawSpeedStreaks(w, h, snap.clouds, alphaScale = 0.7f)
             drawShockwaves(w, h, snap.shockwaves)
             drawPowerUps(w, h, snap.powerUps)
             drawEnemies(w, h, snap.enemies, snap.propPhase)
             drawPlayer(w, h, snap.player, snap.propPhase)
             drawBullets(w, h, snap.bullets)
             drawParticles(w, h, snap.particles)
-            drawClouds(w, h, snap.clouds, alphaScale = 0.35f)
+            drawSpeedStreaks(w, h, snap.clouds, alphaScale = 0.35f)
+
+            // Low-hull subtle red danger edge glow
+            if (snap.player.lives == 1 && snap.phase == GamePhase.PLAYING) {
+                val pulse = 0.14f + 0.08f * sin(snap.elapsedTime * 7f)
+                drawRect(
+                    brush = Brush.radialGradient(
+                        0.55f to Color.Transparent,
+                        1f to CoralBright.copy(alpha = pulse),
+                        center = Offset(w / 2f, h / 2f),
+                        radius = maxOf(w, h) * 0.72f
+                    ),
+                    size = Size(w, h)
+                )
+            }
         }
     }
 
-    /** Small vector silhouette preview used inside Hangar & Armada cards */
+    /** Crisp vector silhouette preview for Hangar & Armada spotlight cards */
     fun drawHeroPreview(scope: DrawScope, planeId: String) = with(scope) {
         val cx = size.width / 2f
         val cy = size.height / 2f
         val unit = minOf(size.width, size.height) * 0.34f
-        drawXemAircraft(cx, cy, unit, planeId, propPhase = 0.5f, hasShield = planeId == "xem_03", bankScaleX = 1f, loopScale = 1f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(
+                    when (planeId) {
+                        "xem_02" -> GoldGlow
+                        "xem_03" -> Color(0x4434D399)
+                        else -> CyanGlow
+                    },
+                    Color.Transparent
+                ),
+                center = Offset(cx, cy),
+                radius = minOf(size.width, size.height) * 0.48f
+            ),
+            radius = minOf(size.width, size.height) * 0.48f,
+            center = Offset(cx, cy)
+        )
+        drawStealthXemJet(cx, cy, unit, planeId, propPhase = 0.6f, hasShield = planeId == "xem_03", bankScaleX = 1f, loopScale = 1f)
     }
 
-    /** Small vector silhouette preview for Enemy Codex cards */
+    /** Crisp vector silhouette preview for Rival Crypto Fleet cards */
     fun drawEnemyPreview(scope: DrawScope, type: EnemyType) = with(scope) {
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -80,55 +116,86 @@ object GameCanvasRenderer {
         drawSingleEnemy(cx, cy, r, dummy, propPhase = 0.4f)
     }
 
-    private fun DrawScope.drawOceanBackground(w: Float, h: Float, snap: GameSnapshot) {
-        val bottomColor = when (snap.level) {
-            3 -> OceanStorm
-            4 -> Color(0xFF0A1628)
-            5 -> Color(0xFF1A1412)
-            else -> OceanMid
+    private fun DrawScope.drawStratosphereBackground(w: Float, h: Float, snap: GameSnapshot) {
+        val midColor = when (snap.level) {
+            3 -> RiftMid
+            5 -> CitadelMid
+            else -> SpaceMid
         }
+        val gridCol = if (snap.level == 5) GridLineGold else GridLine
+
         drawRect(
-            brush = Brush.verticalGradient(listOf(OceanTop, bottomColor, OceanTop)),
+            brush = Brush.verticalGradient(listOf(SpaceTop, midColor, SpaceTop)),
             size = Size(w, h)
         )
-        val rows = 16
-        val rowHeight = h / rows
+
+        // Subtle luminous vertical data-grid columns
+        val cols = 6
+        val colW = w / cols
+        for (i in 1 until cols) {
+            val x = i * colW
+            drawLine(
+                brush = Brush.verticalGradient(listOf(Color.Transparent, gridCol, Color.Transparent)),
+                start = Offset(x, 0f),
+                end = Offset(x, h),
+                strokeWidth = 1.6f
+            )
+        }
+
+        // Scrolling horizontal orbital grid beams
+        val rows = 14
+        val rowH = h / rows
         for (i in -1..rows + 1) {
-            val y = ((i + snap.oceanOffset * 2f) % (rows + 2)) * rowHeight - rowHeight
-            val drift = sin(snap.elapsedTime * 0.9f + i * 0.7f) * w * 0.03f
-            for (j in 0..3) {
-                val x = (j * w / 3.2f) + drift + (if (i % 2 == 0) w * 0.1f else 0f)
-                drawLine(WaveLine, Offset(x, y), Offset(x + w * 0.12f, y), strokeWidth = 2.5f)
+            val y = ((i + snap.oceanOffset * 2.2f) % (rows + 2)) * rowH - rowH
+            drawLine(gridCol, Offset(0f, y), Offset(w, y), strokeWidth = 1.5f)
+        }
+
+        // Drifting subtle starlight dust dots
+        for (s in 0 until 24) {
+            val sx = ((s * 97 + 13) % 100) / 100f * w
+            val sy = (((s * 53) / 100f + snap.oceanOffset * (0.4f + (s % 3) * 0.25f)) % 1f) * h
+            val r = 1.2f + (s % 3) * 0.8f
+            val alpha = 0.22f + 0.18f * sin(snap.elapsedTime * 2f + s)
+            drawCircle(
+                color = (if (s % 5 == 0) CyanBright else Color.White).copy(alpha = alpha),
+                radius = r,
+                center = Offset(sx, sy)
+            )
+        }
+    }
+
+    private fun DrawScope.drawOrbitalNodes(w: Float, h: Float, nodes: List<OceanIsland>, time: Float) {
+        for (n in nodes) {
+            val cx = n.x * w
+            val cy = n.y * h
+            val r = n.radius * w * 1.15f
+            drawCircle(color = RadarRing, radius = r, center = Offset(cx, cy), style = Stroke(width = 1.8f))
+            drawCircle(color = RadarRing.copy(alpha = 0.08f), radius = r * 0.62f, center = Offset(cx, cy))
+            val sweepAngle = (time * 32f + n.seed) % 360f
+            rotate(degrees = sweepAngle, pivot = Offset(cx, cy)) {
+                drawLine(
+                    color = CyanBright.copy(alpha = 0.16f),
+                    start = Offset(cx, cy),
+                    end = Offset(cx + r, cy),
+                    strokeWidth = 2f
+                )
             }
+            drawCircle(color = CyanBright.copy(alpha = 0.22f), radius = 4f, center = Offset(cx, cy))
         }
     }
 
-    private fun DrawScope.drawIslands(w: Float, h: Float, islands: List<OceanIsland>) {
-        for (isl in islands) {
-            val cx = isl.x * w
-            val cy = isl.y * h
-            val r = isl.radius * w
-            drawCircle(color = IslandFoam, radius = r * 1.18f, center = Offset(cx, cy))
-            drawCircle(color = IslandSand, radius = r, center = Offset(cx, cy))
-            drawCircle(color = IslandGreen, radius = r * 0.72f, center = Offset(cx + r * 0.06f, cy - r * 0.04f))
-            drawCircle(color = IslandGreen.copy(alpha = 0.7f), radius = r * 0.42f, center = Offset(cx - r * 0.25f, cy + r * 0.22f))
-        }
-    }
-
-    private fun DrawScope.drawClouds(w: Float, h: Float, clouds: List<CloudLayer>, alphaScale: Float) {
+    private fun DrawScope.drawSpeedStreaks(w: Float, h: Float, clouds: List<CloudLayer>, alphaScale: Float) {
         for (c in clouds) {
             val cx = c.x * w
             val cy = c.y * h
-            val cw = c.width * w
-            val ch = c.height * h
-            val col = Color.White.copy(alpha = c.alpha * alphaScale)
-            drawRoundRect(
-                color = col,
-                topLeft = Offset(cx - cw / 2f, cy - ch / 2f),
-                size = Size(cw, ch),
-                cornerRadius = CornerRadius(ch / 2f, ch / 2f)
+            val len = c.height * h * 1.45f
+            val col = CyanBright.copy(alpha = c.alpha * alphaScale * 0.55f)
+            drawLine(
+                brush = Brush.verticalGradient(listOf(Color.Transparent, col, Color.Transparent)),
+                start = Offset(cx, cy - len / 2f),
+                end = Offset(cx, cy + len / 2f),
+                strokeWidth = 2.2f
             )
-            drawCircle(color = col, radius = ch * 0.52f, center = Offset(cx - cw * 0.18f, cy - ch * 0.16f))
         }
     }
 
@@ -136,13 +203,13 @@ object GameCanvasRenderer {
         if (p.invulnTimer > 0f && p.loopTimer <= 0f && ((p.invulnTimer * 14f).toInt() % 2 == 0)) return
         val cx = p.x * w
         val cy = p.y * h
-        val unit = w * 0.068f
-        val loopScale = if (p.loopTimer > 0f) 1f + sin((p.loopTimer / 0.75f) * Math.PI).toFloat() * 0.45f else 1f
-        val bankScaleX = (1f - abs(p.bank) * 0.20f) * loopScale
-        drawXemAircraft(cx, cy, unit, p.planeId, propPhase, p.hasShield, bankScaleX, loopScale)
+        val unit = w * 0.072f
+        val loopScale = if (p.loopTimer > 0f) 1f + sin((p.loopTimer / 0.75f) * Math.PI).toFloat() * 0.48f else 1f
+        val bankScaleX = (1f - abs(p.bank) * 0.22f) * loopScale
+        drawStealthXemJet(cx, cy, unit, p.planeId, propPhase, p.hasShield, bankScaleX, loopScale)
     }
 
-    private fun DrawScope.drawXemAircraft(
+    private fun DrawScope.drawStealthXemJet(
         cx: Float,
         cy: Float,
         unit: Float,
@@ -152,67 +219,138 @@ object GameCanvasRenderer {
         bankScaleX: Float,
         loopScale: Float
     ) {
-        val (wingColor, bodyColor, stripeColor, burnerColor) = when (planeId) {
-            "xem_02" -> listOf(GoldBright, Color(0xFFFFFBEB), CyanBright, GoldBright)
-            "xem_03" -> listOf(Color(0xFF1E293B), HullSilver, GoldBright, Emerald)
-            else -> listOf(HullSilver, Color.White, GoldBright, CyanBright)
+        val hullDark: Color
+        val hullLight: Color
+        val neonTrim: Color
+        val burnerCore: Color
+        val burnerGlow: Color
+
+        when (planeId) {
+            "xem_02" -> {
+                hullDark = Color(0xFF451A03)
+                hullLight = GoldBright
+                neonTrim = CyanBright
+                burnerCore = Color(0xFFFEF08A)
+                burnerGlow = GoldBright
+            }
+            "xem_03" -> {
+                hullDark = Color(0xFF0F172A)
+                hullLight = Color(0xFF334155)
+                neonTrim = Emerald
+                burnerCore = Color(0xFFA7F3D0)
+                burnerGlow = Emerald
+            }
+            else -> {
+                hullDark = StealthSlate
+                hullLight = StealthSilver
+                neonTrim = CyanBright
+                burnerCore = Color(0xFFFEF08A)
+                burnerGlow = GoldBright
+            }
         }
-        val outlineColor = if (planeId == "xem_03") CyanBright else CyanDeep
 
         translate(left = cx, top = cy) {
             scale(scaleX = bankScaleX, scaleY = loopScale, pivot = Offset.Zero) {
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.28f),
-                    topLeft = Offset(-unit * 1.1f + 12f, -unit * 0.15f + 22f),
-                    size = Size(unit * 2.2f, unit * 0.48f),
-                    cornerRadius = CornerRadius(unit * 0.2f, unit * 0.2f)
+                // Soft ambient thruster halo
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(burnerGlow.copy(alpha = 0.42f), Color.Transparent)),
+                    radius = unit * 1.15f,
+                    center = Offset(0f, unit * 0.62f)
                 )
 
-                val flame = unit * (0.34f + abs(sin(propPhase)) * 0.22f)
-                drawOval(burnerColor.copy(alpha = 0.8f), Offset(-unit * 0.54f, unit * 0.62f), Size(unit * 0.16f, flame))
-                drawOval(burnerColor.copy(alpha = 0.8f), Offset(unit * 0.38f, unit * 0.62f), Size(unit * 0.16f, flame))
+                // Twin plasma afterburner cones
+                val flame = unit * (0.48f + abs(sin(propPhase)) * 0.28f)
+                drawOval(burnerGlow.copy(alpha = 0.78f), Offset(-unit * 0.44f, unit * 0.56f), Size(unit * 0.24f, flame))
+                drawOval(burnerCore, Offset(-unit * 0.38f, unit * 0.56f), Size(unit * 0.12f, flame * 0.65f))
+                drawOval(burnerGlow.copy(alpha = 0.78f), Offset(unit * 0.20f, unit * 0.56f), Size(unit * 0.24f, flame))
+                drawOval(burnerCore, Offset(unit * 0.26f, unit * 0.56f), Size(unit * 0.12f, flame * 0.65f))
 
+                // Swept stealth main wing (faceted modern jet silhouette)
                 val wing = Path().apply {
-                    moveTo(-unit * 1.24f, unit * 0.08f)
-                    lineTo(-unit * 0.18f, -unit * 0.26f)
-                    lineTo(unit * 0.18f, -unit * 0.26f)
-                    lineTo(unit * 1.24f, unit * 0.08f)
-                    lineTo(unit * 1.06f, unit * 0.27f)
-                    lineTo(-unit * 1.06f, unit * 0.27f)
-                    close()
-                }
-                drawPath(wing, color = wingColor)
-                drawPath(wing, color = outlineColor, style = Stroke(width = 2.2f))
-
-                // Signature XEM triple-petal wing stripes
-                drawRect(stripeColor, Offset(-unit * 0.94f, -unit * 0.02f), Size(unit * 0.18f, unit * 0.22f))
-                drawRect(stripeColor, Offset(unit * 0.76f, -unit * 0.02f), Size(unit * 0.18f, unit * 0.22f))
-
-                // Twin stabilizer & booms
-                drawRoundRect(HullSlate, Offset(-unit * 0.56f, unit * 0.68f), Size(unit * 1.12f, unit * 0.16f), CornerRadius(6f, 6f))
-                drawRoundRect(wingColor, Offset(-unit * 0.54f, -unit * 0.52f), Size(unit * 0.19f, unit * 1.32f), CornerRadius(unit * 0.09f, unit * 0.09f))
-                drawRoundRect(wingColor, Offset(unit * 0.35f, -unit * 0.52f), Size(unit * 0.19f, unit * 1.32f), CornerRadius(unit * 0.09f, unit * 0.09f))
-
-                val propW = unit * (0.28f + 0.12f * sin(propPhase))
-                drawLine(Color.White.copy(alpha = 0.85f), Offset(-unit * 0.445f - propW / 2f, -unit * 0.56f), Offset(-unit * 0.445f + propW / 2f, -unit * 0.56f), 4f)
-                drawLine(Color.White.copy(alpha = 0.85f), Offset(unit * 0.445f - propW / 2f, -unit * 0.56f), Offset(unit * 0.445f + propW / 2f, -unit * 0.56f), 4f)
-
-                val body = Path().apply {
-                    moveTo(0f, -unit * 0.98f)
-                    lineTo(unit * 0.22f, -unit * 0.28f)
-                    lineTo(unit * 0.19f, unit * 0.36f)
+                    moveTo(0f, -unit * 0.58f)
+                    lineTo(unit * 1.28f, unit * 0.36f)
+                    lineTo(unit * 1.05f, unit * 0.58f)
+                    lineTo(unit * 0.48f, unit * 0.46f)
+                    lineTo(unit * 0.56f, unit * 0.78f)
+                    lineTo(unit * 0.18f, unit * 0.66f)
                     lineTo(0f, unit * 0.52f)
-                    lineTo(-unit * 0.19f, unit * 0.36f)
-                    lineTo(-unit * 0.22f, -unit * 0.28f)
+                    lineTo(-unit * 0.18f, unit * 0.66f)
+                    lineTo(-unit * 0.56f, unit * 0.78f)
+                    lineTo(-unit * 0.48f, unit * 0.46f)
+                    lineTo(-unit * 1.05f, unit * 0.58f)
+                    lineTo(-unit * 1.28f, unit * 0.36f)
                     close()
                 }
-                drawPath(body, color = bodyColor)
-                drawOval(color = CyanBright, topLeft = Offset(-unit * 0.09f, -unit * 0.32f), size = Size(unit * 0.18f, unit * 0.38f))
-                drawOval(color = GoldBright, topLeft = Offset(-unit * 0.07f, -unit * 0.74f), size = Size(unit * 0.14f, unit * 0.14f))
+                drawPath(wing, color = hullDark)
+                drawPath(wing, color = neonTrim, style = Stroke(width = 2.6f))
 
+                // Luminous gold XEM wing chevrons
+                val leftChevron = Path().apply {
+                    moveTo(-unit * 0.54f, unit * 0.08f)
+                    lineTo(-unit * 0.96f, unit * 0.38f)
+                    lineTo(-unit * 0.76f, unit * 0.44f)
+                    lineTo(-unit * 0.44f, unit * 0.20f)
+                    close()
+                }
+                val rightChevron = Path().apply {
+                    moveTo(unit * 0.54f, unit * 0.08f)
+                    lineTo(unit * 0.96f, unit * 0.38f)
+                    lineTo(unit * 0.76f, unit * 0.44f)
+                    lineTo(unit * 0.44f, unit * 0.20f)
+                    close()
+                }
+                drawPath(leftChevron, GoldBright)
+                drawPath(rightChevron, GoldBright)
+
+                // Forward canards
+                val canards = Path().apply {
+                    moveTo(0f, -unit * 0.78f)
+                    lineTo(unit * 0.52f, -unit * 0.24f)
+                    lineTo(unit * 0.18f, -unit * 0.18f)
+                    lineTo(-unit * 0.18f, -unit * 0.18f)
+                    lineTo(-unit * 0.52f, -unit * 0.24f)
+                    close()
+                }
+                drawPath(canards, hullLight)
+
+                // Central angular fuselage
+                val fuselage = Path().apply {
+                    moveTo(0f, -unit * 1.08f)
+                    lineTo(unit * 0.24f, -unit * 0.20f)
+                    lineTo(unit * 0.32f, unit * 0.58f)
+                    lineTo(0f, unit * 0.44f)
+                    lineTo(-unit * 0.32f, unit * 0.58f)
+                    lineTo(-unit * 0.24f, -unit * 0.20f)
+                    close()
+                }
+                drawPath(fuselage, color = hullLight)
+                drawPath(fuselage, color = neonTrim.copy(alpha = 0.7f), style = Stroke(width = 1.6f))
+
+                // Glowing stealth glass canopy
+                drawOval(
+                    brush = Brush.verticalGradient(listOf(Color.White, CyanBright, Color(0xFF0E7490))),
+                    topLeft = Offset(-unit * 0.10f, -unit * 0.48f),
+                    size = Size(unit * 0.20f, unit * 0.42f)
+                )
+
+                // Subtle wingtip strobe lights
+                val strobe = 0.55f + 0.45f * sin(propPhase * 0.8f)
+                drawCircle(neonTrim.copy(alpha = strobe), radius = unit * 0.08f, center = Offset(-unit * 1.24f, unit * 0.36f))
+                drawCircle(GoldBright.copy(alpha = strobe), radius = unit * 0.08f, center = Offset(unit * 1.24f, unit * 0.36f))
+
+                // Hexagonal energy shield dome
                 if (hasShield) {
-                    drawCircle(color = CyanBright.copy(alpha = 0.20f), radius = unit * 1.48f, center = Offset.Zero)
-                    drawCircle(color = CyanBright.copy(alpha = 0.82f), radius = unit * 1.48f, center = Offset.Zero, style = Stroke(width = 3.5f))
+                    drawCircle(color = CyanBright.copy(alpha = 0.16f), radius = unit * 1.50f, center = Offset.Zero)
+                    val hex = Path().apply {
+                        for (i in 0 until 6) {
+                            val ang = Math.toRadians((i * 60).toDouble() + propPhase * 6.0)
+                            val px = cos(ang).toFloat() * unit * 1.48f
+                            val py = sin(ang).toFloat() * unit * 1.48f
+                            if (i == 0) moveTo(px, py) else lineTo(px, py)
+                        }
+                        close()
+                    }
+                    drawPath(hex, CyanBright.copy(alpha = 0.82f), style = Stroke(width = 3.2f))
                 }
             }
         }
@@ -229,29 +367,28 @@ object GameCanvasRenderer {
         translate(left = cx, top = cy) {
             when (e.type) {
                 EnemyType.SCOUT -> {
-                    val hull = when {
+                    val accent = when {
                         isFlashing -> Color.White
                         e.ticker == "PEPE" -> Emerald
                         e.ticker == "DOGE" -> GoldBright
                         e.ticker == "BONK" -> Color(0xFFFB923C)
                         else -> CoralBright
                     }
-                    val path = Path().apply {
-                        moveTo(0f, r * 1.05f)
-                        lineTo(r * 0.25f, r * 0.22f)
-                        lineTo(r * 1.15f, -r * 0.20f)
-                        lineTo(r * 1.05f, -r * 0.45f)
-                        lineTo(r * 0.20f, -r * 0.32f)
-                        lineTo(r * 0.48f, -r * 0.92f)
-                        lineTo(-r * 0.48f, -r * 0.92f)
-                        lineTo(-r * 0.20f, -r * 0.32f)
-                        lineTo(-r * 1.05f, -r * 0.45f)
-                        lineTo(-r * 1.15f, -r * 0.20f)
-                        lineTo(-r * 0.25f, r * 0.22f)
+                    // Angular razor drone silhouette
+                    drawCircle(accent.copy(alpha = 0.22f), radius = r * 1.15f)
+                    val drone = Path().apply {
+                        moveTo(0f, r * 1.12f)
+                        lineTo(r * 1.15f, -r * 0.28f)
+                        lineTo(r * 0.50f, -r * 0.82f)
+                        lineTo(0f, -r * 0.40f)
+                        lineTo(-r * 0.50f, -r * 0.82f)
+                        lineTo(-r * 1.15f, -r * 0.28f)
                         close()
                     }
-                    drawPath(path, hull)
-                    drawCircle(color = Color(0xFF0F172A), radius = r * 0.22f, center = Offset(0f, r * 0.05f))
+                    drawPath(drone, if (isFlashing) Color.White else Color(0xFF141B2D))
+                    drawPath(drone, accent, style = Stroke(width = 3f))
+                    drawCircle(accent, radius = r * 0.24f, center = Offset(0f, r * 0.14f))
+                    drawCircle(Color.White, radius = r * 0.10f, center = Offset(0f, r * 0.14f))
                 }
 
                 EnemyType.BOMBER -> {
@@ -259,48 +396,62 @@ object GameCanvasRenderer {
                         "XRP" -> CyanBright
                         "ADA" -> Color(0xFF60A5FA)
                         "TRX" -> CoralBright
-                        else -> HullSilver
+                        else -> StealthSilver
                     }
-                    drawRoundRect(
-                        color = if (isFlashing) Color.White else Color(0xFF475569),
-                        topLeft = Offset(-r * 1.25f, -r * 0.28f),
-                        size = Size(r * 2.5f, r * 0.56f),
-                        cornerRadius = CornerRadius(r * 0.16f, r * 0.16f)
-                    )
-                    drawRoundRect(
-                        color = if (isFlashing) Color.White else Color(0xFF334155),
-                        topLeft = Offset(-r * 0.32f, -r * 0.96f),
-                        size = Size(r * 0.64f, r * 1.92f),
-                        cornerRadius = CornerRadius(r * 0.28f, r * 0.28f)
-                    )
-                    drawCircle(color = accent, radius = r * 0.24f, center = Offset(-r * 0.68f, r * 0.25f))
-                    drawCircle(color = accent, radius = r * 0.24f, center = Offset(r * 0.68f, r * 0.25f))
-                    drawCircle(color = GoldBright, radius = r * 0.20f, center = Offset(0f, r * 0.28f))
+                    drawCircle(accent.copy(alpha = 0.18f), radius = r * 1.25f)
+                    val hull = Path().apply {
+                        moveTo(-r * 1.28f, -r * 0.22f)
+                        lineTo(-r * 0.65f, -r * 0.78f)
+                        lineTo(r * 0.65f, -r * 0.78f)
+                        lineTo(r * 1.28f, -r * 0.22f)
+                        lineTo(r * 0.92f, r * 0.52f)
+                        lineTo(0f, r * 0.96f)
+                        lineTo(-r * 0.92f, r * 0.52f)
+                        close()
+                    }
+                    drawPath(hull, if (isFlashing) Color.White else Color(0xFF182236))
+                    drawPath(hull, accent, style = Stroke(width = 3.2f))
+                    drawCircle(accent, radius = r * 0.19f, center = Offset(-r * 0.60f, r * 0.20f))
+                    drawCircle(accent, radius = r * 0.19f, center = Offset(r * 0.60f, r * 0.20f))
+                    drawCircle(GoldBright, radius = r * 0.22f, center = Offset(0f, r * 0.08f))
                 }
 
                 EnemyType.GUNSHIP -> {
                     val accent = when (e.ticker) {
                         "AVAX" -> CoralBright
-                        "DOT" -> Color(0xFFEC4899)
+                        "DOT" -> Color(0xFFF472B6)
                         "NEAR" -> Emerald
                         else -> VioletBright
                     }
-                    val wing = Path().apply {
-                        moveTo(0f, r * 1.15f)
-                        lineTo(r * 1.35f, -r * 0.25f)
-                        lineTo(r * 0.85f, -r * 0.85f)
-                        lineTo(0f, -r * 0.45f)
-                        lineTo(-r * 0.85f, -r * 0.85f)
-                        lineTo(-r * 1.35f, -r * 0.25f)
+                    drawCircle(accent.copy(alpha = 0.22f), radius = r * 1.28f)
+                    val jet = Path().apply {
+                        moveTo(0f, r * 1.22f)
+                        lineTo(r * 1.38f, -r * 0.12f)
+                        lineTo(r * 0.76f, -r * 0.92f)
+                        lineTo(r * 0.22f, -r * 0.42f)
+                        lineTo(0f, -r * 0.80f)
+                        lineTo(-r * 0.22f, -r * 0.42f)
+                        lineTo(-r * 0.76f, -r * 0.92f)
+                        lineTo(-r * 1.38f, -r * 0.12f)
                         close()
                     }
-                    drawPath(wing, if (isFlashing) Color.White else Color(0xFF1E293B))
-                    drawPath(wing, accent, style = Stroke(width = 3.2f))
-                    drawCircle(color = accent, radius = r * 0.28f, center = Offset.Zero)
+                    drawPath(jet, if (isFlashing) Color.White else Color(0xFF17132B))
+                    drawPath(jet, accent, style = Stroke(width = 3.5f))
+                    drawCircle(accent, radius = r * 0.24f, center = Offset.Zero)
+                    drawCircle(Color.White, radius = r * 0.10f, center = Offset.Zero)
                 }
 
                 EnemyType.MINI_BOSS -> {
-                    // Iconic ETH-NODE rotating diamond fortress
+                    // Holographic ETH-NODE rotating octahedron
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(IndigoBright.copy(alpha = 0.42f), Color.Transparent)),
+                        radius = r * 1.55f
+                    )
+                    rotate(degrees = propPhase * 8f) {
+                        drawCircle(IndigoBright.copy(alpha = 0.45f), radius = r * 1.22f, style = Stroke(width = 2.5f))
+                        drawCircle(CyanBright, radius = r * 0.11f, center = Offset(r * 1.22f, 0f))
+                        drawCircle(CyanBright, radius = r * 0.11f, center = Offset(-r * 1.22f, 0f))
+                    }
                     val diamond = Path().apply {
                         moveTo(0f, -r * 1.18f)
                         lineTo(r * 0.96f, 0f)
@@ -311,47 +462,54 @@ object GameCanvasRenderer {
                     drawPath(diamond, if (isFlashing) Color.White else IndigoDeep)
                     drawPath(diamond, IndigoBright, style = Stroke(width = 5f))
                     val inner = Path().apply {
-                        moveTo(0f, -r * 0.66f)
-                        lineTo(r * 0.54f, 0f)
-                        lineTo(0f, r * 0.66f)
-                        lineTo(-r * 0.54f, 0f)
+                        moveTo(0f, -r * 0.64f)
+                        lineTo(r * 0.52f, 0f)
+                        lineTo(0f, r * 0.64f)
+                        lineTo(-r * 0.52f, 0f)
                         close()
                     }
-                    drawPath(inner, IndigoBright.copy(alpha = 0.85f))
-                    drawLine(Color.White, Offset(-r * 0.96f, 0f), Offset(r * 0.96f, 0f), strokeWidth = 3f)
+                    drawPath(inner, IndigoBright.copy(alpha = 0.8f))
                     val pulse = 0.26f + 0.08f * sin(propPhase * 0.5f)
-                    drawCircle(CyanBright.copy(alpha = 0.5f), radius = r * (pulse + 0.14f), center = Offset.Zero)
-                    drawCircle(Color.White, radius = r * pulse * 0.8f, center = Offset.Zero)
+                    drawCircle(Color.White, radius = r * pulse * 0.85f, center = Offset.Zero)
                 }
 
                 EnemyType.BOSS -> {
-                    // Massive BTC-TITAN armored golden flying wing
-                    val hull = if (isFlashing) Color(0xFFF1F5F9) else Color(0xFF1F160A)
-                    val accent = if (e.hp < e.maxHp / 2) CoralBright else GoldBright
+                    // Modern BTC-TITAN orbital dreadnought fortress
+                    val rage = e.hp < e.maxHp / 2
+                    val accent = if (rage) CoralBright else GoldBright
+                    val halo = if (rage) CoralGlow else GoldGlow
+
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(halo, Color.Transparent)),
+                        radius = r * 1.85f
+                    )
 
                     val wing = Path().apply {
-                        moveTo(-r * 1.65f, -r * 0.15f)
-                        lineTo(-r * 0.95f, -r * 0.85f)
-                        lineTo(r * 0.95f, -r * 0.85f)
-                        lineTo(r * 1.65f, -r * 0.15f)
-                        lineTo(r * 1.38f, r * 0.55f)
-                        lineTo(r * 0.42f, r * 0.82f)
-                        lineTo(0f, r * 1.05f)
-                        lineTo(-r * 0.42f, r * 0.82f)
-                        lineTo(-r * 1.38f, r * 0.55f)
+                        moveTo(-r * 1.72f, -r * 0.18f)
+                        lineTo(-r * 1.05f, -r * 0.90f)
+                        lineTo(r * 1.05f, -r * 0.90f)
+                        lineTo(r * 1.72f, -r * 0.18f)
+                        lineTo(r * 1.40f, r * 0.58f)
+                        lineTo(r * 0.52f, r * 0.84f)
+                        lineTo(0f, r * 1.10f)
+                        lineTo(-r * 0.52f, r * 0.84f)
+                        lineTo(-r * 1.40f, r * 0.58f)
                         close()
                     }
-                    drawPath(wing, hull)
+                    drawPath(wing, if (isFlashing) Color(0xFFF8FAFC) else Color(0xFF171310))
                     drawPath(wing, accent, style = Stroke(width = 5.5f))
 
-                    drawRect(Color(0xFF3E2D13), Offset(-r * 1.25f, -r * 0.12f), Size(r * 0.5f, r * 0.42f))
-                    drawRect(Color(0xFF3E2D13), Offset(r * 0.75f, -r * 0.12f), Size(r * 0.5f, r * 0.42f))
-                    drawCircle(color = accent, radius = r * 0.16f, center = Offset(-r * 1.0f, r * 0.18f))
-                    drawCircle(color = accent, radius = r * 0.16f, center = Offset(r * 1.0f, r * 0.18f))
+                    // Laser nacelles
+                    drawRoundRect(Color(0xFF332615), Offset(-r * 1.32f, -r * 0.16f), Size(r * 0.54f, r * 0.48f), CornerRadius(8f, 8f))
+                    drawRoundRect(Color(0xFF332615), Offset(r * 0.78f, -r * 0.16f), Size(r * 0.54f, r * 0.48f), CornerRadius(8f, 8f))
+                    drawCircle(accent, radius = r * 0.16f, center = Offset(-r * 1.05f, r * 0.22f))
+                    drawCircle(accent, radius = r * 0.16f, center = Offset(r * 1.05f, r * 0.22f))
 
-                    val pulse = 0.30f + 0.06f * sin(propPhase * 0.4f)
-                    drawCircle(color = GoldDeep.copy(alpha = 0.5f), radius = r * (pulse + 0.16f), center = Offset(0f, r * 0.12f))
-                    drawCircle(color = accent, radius = r * pulse, center = Offset(0f, r * 0.12f))
+                    // Pulsing plasma reactor core
+                    val pulse = 0.28f + 0.08f * sin(propPhase * 0.45f)
+                    drawCircle(accent.copy(alpha = 0.45f), radius = r * (pulse + 0.20f), center = Offset(0f, r * 0.12f))
+                    drawCircle(accent, radius = r * pulse, center = Offset(0f, r * 0.12f))
+                    drawCircle(Color.White, radius = r * pulse * 0.52f, center = Offset(0f, r * 0.12f))
                 }
             }
         }
@@ -364,13 +522,18 @@ object GameCanvasRenderer {
             val r = b.radius * w
             if (b.fromPlayer) {
                 val color = if (b.isHeavy || b.colorKey == 1) GoldBright else CyanBright
+                drawOval(
+                    color = color.copy(alpha = 0.32f),
+                    topLeft = Offset(cx - r * 1.25f, cy - r * 2.5f),
+                    size = Size(r * 2.5f, r * 5.0f)
+                )
                 drawRoundRect(
                     color = color,
-                    topLeft = Offset(cx - r * 0.6f, cy - r * 1.8f),
-                    size = Size(r * 1.2f, r * 3.6f),
+                    topLeft = Offset(cx - r * 0.52f, cy - r * 2.0f),
+                    size = Size(r * 1.04f, r * 4.0f),
                     cornerRadius = CornerRadius(r, r)
                 )
-                drawCircle(color = Color.White, radius = r * 0.45f, center = Offset(cx, cy - r * 0.6f))
+                drawCircle(color = Color.White, radius = r * 0.42f, center = Offset(cx, cy - r * 0.7f))
             } else {
                 val outer = when (b.colorKey) {
                     1 -> GoldBright
@@ -378,8 +541,9 @@ object GameCanvasRenderer {
                     3 -> VioletBright
                     else -> CoralBright
                 }
-                drawCircle(color = outer, radius = r * 1.15f, center = Offset(cx, cy))
-                drawCircle(color = Color.White, radius = r * 0.52f, center = Offset(cx, cy))
+                drawCircle(color = outer.copy(alpha = 0.32f), radius = r * 1.75f, center = Offset(cx, cy))
+                drawCircle(color = outer, radius = r * 1.05f, center = Offset(cx, cy))
+                drawCircle(color = Color.White, radius = r * 0.48f, center = Offset(cx, cy))
             }
         }
     }
@@ -388,17 +552,17 @@ object GameCanvasRenderer {
         for (pu in powerUps) {
             val cx = pu.x * w
             val cy = pu.y * h
-            val r = w * 0.042f
+            val r = w * 0.044f
             val glowColor = when (pu.type) {
                 PowerUpType.WEAPON -> GoldBright
                 PowerUpType.SHIELD -> CyanBright
                 PowerUpType.BOMB -> Emerald
                 PowerUpType.XEM_MEDAL -> GoldDeep
             }
-            val spin = pu.age * 110f
+            val pulse = 1.30f + 0.16f * sin(pu.age * 7f)
             translate(left = cx, top = cy) {
-                drawCircle(color = glowColor.copy(alpha = 0.25f), radius = r * 1.38f)
-                rotate(degrees = if (pu.type == PowerUpType.XEM_MEDAL) spin else 0f) {
+                drawCircle(color = glowColor.copy(alpha = 0.25f), radius = r * pulse)
+                rotate(degrees = if (pu.type == PowerUpType.XEM_MEDAL) pu.age * 120f else 0f) {
                     val hex = Path().apply {
                         for (i in 0 until 6) {
                             val ang = Math.toRadians((i * 60 - 30).toDouble())
@@ -408,24 +572,23 @@ object GameCanvasRenderer {
                         }
                         close()
                     }
-                    drawPath(hex, color = glowColor)
-                    drawPath(hex, color = Color.White, style = Stroke(width = 2.5f))
+                    drawPath(hex, color = Color(0xFF0A1020))
+                    drawPath(hex, color = glowColor, style = Stroke(width = 3.6f))
                 }
                 when (pu.type) {
                     PowerUpType.WEAPON -> {
-                        drawLine(Color(0xFF071426), Offset(0f, -r * 0.52f), Offset(0f, r * 0.48f), 4f)
-                        drawLine(Color(0xFF071426), Offset(-r * 0.36f, -r * 0.1f), Offset(0f, -r * 0.52f), 4f)
-                        drawLine(Color(0xFF071426), Offset(r * 0.36f, -r * 0.1f), Offset(0f, -r * 0.52f), 4f)
+                        drawLine(glowColor, Offset(0f, -r * 0.48f), Offset(0f, r * 0.45f), 4f)
+                        drawLine(glowColor, Offset(-r * 0.34f, -r * 0.08f), Offset(0f, -r * 0.48f), 4f)
+                        drawLine(glowColor, Offset(r * 0.34f, -r * 0.08f), Offset(0f, -r * 0.48f), 4f)
                     }
                     PowerUpType.SHIELD -> {
-                        drawCircle(Color(0xFF071426), radius = r * 0.38f, style = Stroke(width = 3.5f))
+                        drawCircle(glowColor, radius = r * 0.36f, style = Stroke(width = 3.5f))
                     }
                     PowerUpType.BOMB -> {
-                        drawCircle(Color(0xFF071426), radius = r * 0.28f)
-                        drawCircle(Color.White, radius = r * 0.12f, center = Offset(-r * 0.08f, -r * 0.08f))
+                        drawCircle(glowColor, radius = r * 0.26f)
                     }
                     PowerUpType.XEM_MEDAL -> {
-                        drawCircle(Color.White, radius = r * 0.28f, style = Stroke(width = 3f))
+                        drawCircle(GoldBright, radius = r * 0.28f, style = Stroke(width = 3.2f))
                     }
                 }
             }
@@ -445,7 +608,7 @@ object GameCanvasRenderer {
             }.copy(alpha = alpha)
             drawCircle(
                 color = color,
-                radius = pt.radius * w * (0.4f + alpha * 0.8f),
+                radius = pt.radius * w * (0.4f + alpha * 0.85f),
                 center = Offset(pt.x * w, pt.y * h)
             )
         }
@@ -454,12 +617,12 @@ object GameCanvasRenderer {
     private fun DrawScope.drawShockwaves(w: Float, h: Float, shockwaves: List<Shockwave>) {
         for (sw in shockwaves) {
             val alpha = (sw.life / sw.maxLife).coerceIn(0f, 1f)
-            val color = (if (sw.isGold) GoldBright else CyanBright).copy(alpha = alpha * 0.85f)
+            val color = (if (sw.isGold) GoldBright else CyanBright).copy(alpha = alpha * 0.88f)
             drawCircle(
                 color = color,
                 radius = sw.radius * w,
                 center = Offset(sw.x * w, sw.y * h),
-                style = Stroke(width = 4f + alpha * 6f)
+                style = Stroke(width = 4f + alpha * 7f)
             )
         }
     }
