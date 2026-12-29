@@ -1,0 +1,6 @@
+{
+  "name": "XEM Squadron",
+  "description": "Arcade 1942-style plane shooter starring the XEM fighter squadron against crypto-named enemy fleets",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
